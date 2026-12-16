@@ -283,6 +283,7 @@ function handleBatch(batch: any): any[] {
   };
   // Sell a fraction of the holding as several slices in one reply.
   const sellSliced = (mint: string, frac: number) => {
+    if (orders.length >= caps.orders) return;
     const pos = book.get(mint);
     const c = coins.get(mint);
     if (!pos || !c) return;
@@ -452,14 +453,15 @@ function handleBatch(batch: any): any[] {
     }
   }
 
-  for (const o of orders) {
+  const returned = orders.slice(0, caps.orders);
+  for (const o of returned) {
     inFlight.set(o.client_id, {
       mint: o.mint, side: o.side,
       tokens: o.token_amount ? BigInt(o.token_amount) : 0n,
       quote: o.quote_lamports ? BigInt(o.quote_lamports) : 0n,
     });
   }
-  return orders.slice(0, caps.orders);
+  return returned;
 }
 
 const rl = createInterface({ input: process.stdin });

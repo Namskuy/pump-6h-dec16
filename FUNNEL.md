@@ -134,3 +134,18 @@ Stage C — around accel 0.50 + stop 20% (+3.558):
   still +1.56, so the edge is not a fee artefact.
 - No stress run was performed for this build; interval and
   ex-top-3 above are the disclosed tail evidence.
+
+## Verifier fix (phantom sell order)
+
+Verifier found `sellSliced` could queue a 17th order when the
+reply already held 16: the reply was truncated to 16 but the
+phantom sell still registered in `inFlight`, inflating
+`pendingSellTokens` forever and potentially trapping a position
+(e.g. during flatten). Fixed minimally: `sellSliced` early-returns
+when `orders.length >= caps.orders`, and only orders actually
+returned are registered in `inFlight`. No logic or parameter
+changes. Regraded twice with official grade-local (process driver,
+worktree): both exit 0, valid, action log identical to shipped
+`a02ed5cbf9e0c3ee863e85963dfd9044ea8b590335ad91eea936929374196bc1`,
+net +3.5584 SOL, DD 20.8%, 720 fills, 88 mints — dev behaviour
+unchanged, as expected since dev never triggered the bug.
